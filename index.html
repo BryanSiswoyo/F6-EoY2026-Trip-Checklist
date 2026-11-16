@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>2027 China + BKK Packing & Ticket App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Hide scrollbars on horizontal snap carousels while keeping swipe functionality */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Smooth progress bar transitions */
+    .progress-transition {
+      transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Safe area padding for modern iPhones with home indicator */
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 0.75rem);
+    }
+
+    /* Prevent iOS Safari auto-zoom on form inputs by keeping font-size >= 16px */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+
+    /* Custom large touch-friendly checkbox */
+    .touch-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 1.5rem;
+      height: 1.5rem;
+      border: 2px solid #cbd5e1;
+      border-radius: 0.5rem;
+      background-color: #ffffff;
+      display: inline-grid;
+      place-content: center;
+      transition: all 0.15s ease-in-out;
+      flex-shrink: 0;
+    }
+    .touch-checkbox::before {
+      content: "";
+      width: 0.75rem;
+      height: 0.75rem;
+      transform: scale(0);
+      transition: 0.15s transform ease-in-out;
+      box-shadow: inset 1em 1em #ffffff;
+      transform-origin: center;
+      clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+    }
+    .touch-checkbox:checked {
+      background-color: #4f46e5;
+      border-color: #4f46e5;
+    }
+    .touch-checkbox:checked::before {
+      transform: scale(1);
+    }
+    .touch-checkbox:active {
+      transform: scale(0.92);
+    }
+
+    /* Checked item text fade */
+    .item-checked-text {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen pb-28 select-none">
+
+  <!-- Toast Notification Banner (No alert() used) -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-3 w-[92%] max-w-md">
+    <div id="toast-box" class="bg-slate-900 text-white text-sm font-semibold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center justify-between gap-3">
+      <span id="toast-message">Action completed</span>
+      <span class="text-xs text-indigo-300 font-bold uppercase tracking-wider">OK</span>
+    </div>
+  </div>
+
+  <!-- Compact Sticky Top Bar -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md border-b border-slate-800">
+    <div class="max-w-3xl mx-auto px-3.5 py-3">
+      <!-- Top Row: Route Badge & Quick Actions -->
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-amber-500/15 px-2.5 py-0.5 rounded-full border border-amber-400/30">
+            🎄 25 Dec 26 – 10 Jan 27 • 17D/16N
+          </span>
+          <button onclick="openModal('itinerary-modal')" class="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-300 bg-sky-500/15 hover:bg-sky-500/25 active:scale-95 px-2.5 py-0.5 rounded-full border border-sky-400/30 transition">
+            🗺️ 17D Route
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button onclick="shareProgress()" id="share-btn" class="inline-flex items-center gap-1 text-xs font-bold bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white px-3 py-1.5 rounded-xl shadow-sm transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+            <span>Share</span>
+          </button>
+          <button onclick="openModal('reset-modal')" aria-label="Reset checklist" class="inline-flex items-center justify-center text-xs font-semibold text-slate-300 hover:text-rose-400 bg-slate-800 hover:bg-slate-700 active:scale-95 p-1.5 rounded-xl border border-slate-700 transition" title="Reset Checklist">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Title & Live Percentage Row -->
+      <div class="flex items-baseline justify-between gap-2 mb-2">
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white truncate">China + Bangkok Packing & Tickets</h1>
+          <p class="text-[11px] text-slate-400 truncate">SHA • CKG • CTU • KMG • Dali • Lijiang (4,506m) • Shangri-La • BKK</p>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="flex items-baseline justify-end gap-1.5">
+            <span id="progress-percent" class="text-xl sm:text-2xl font-black text-emerald-400">0%</span>
+            <span id="progress-count" class="text-[11px] text-slate-300 font-semibold">0/0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animated Completion Bar -->
+      <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-700">
+        <div id="progress-bar" class="bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400 h-full progress-transition rounded-full" style="width: 0%"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-3.5 space-y-3.5">
+
+    <!-- Horizontal Snap-Scroll Info Cards (Swipeable on Mobile, 3 Columns on Desktop) -->
+    <section aria-label="Key Trip Constraints">
+      <div class="flex items-center justify-between px-1 mb-1.5">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Critical Trip Rules (Swipe ↔)</span>
+        <span class="text-[11px] text-slate-400 md:hidden">1 of 3</span>
+      </div>
+      <div class="flex md:grid md:grid-cols-3 gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1">
+        <!-- Card 1: Baggage & Rail -->
+        <div class="snap-center shrink-0 w-[85%] sm:w-[70%] md:w-auto bg-amber-50 border border-amber-200/90 rounded-2xl p-3.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-extrabold text-amber-950 text-xs flex items-center gap-1.5">🧳 Baggage & Rail Limits</span>
+            <span class="text-[10px] font-bold bg-amber-200/80 text-amber-900 px-2 py-0.5 rounded-full">Max 20–23kg</span>
+          </div>
+          <p class="text-xs text-amber-900/90 leading-relaxed">
+            Use a <strong>24"–26" suitcase</strong> (fits China Rail overhead racks & stays ≤20kg for Spring Airlines Day 4). Spring Airlines cabin bag max is <strong>20×30×40cm</strong> (soft backpack only). Rail bans aerosols &gt;150ml &amp; power banks &gt;100Wh (27,000mAh).
+          </p>
+        </div>
+
+        <!-- Card 2: High Altitude -->
+        <div class="snap-center shrink-0 w-[85%] sm:w-[70%] md:w-auto bg-sky-50 border border-sky-200/90 rounded-2xl p-3.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-extrabold text-sky-950 text-xs flex items-center gap-1.5">🏔️ High-Altitude (Days 12–14)</span>
+            <span class="text-[10px] font-bold bg-sky-200/80 text-sky-900 px-2 py-0.5 rounded-full">Up to 4,506m</span>
+          </div>
+          <p class="text-xs text-sky-900/90 leading-relaxed">
+            Jade Dragon reaches <strong>4,506m</strong> &amp; Shangri-La sits at <strong>~3,200m</strong>. Sub-zero winter winds, snow glare &amp; thin air require a heavy down parka, thermal layers, UV400 sunglasses, lip balm &amp; Diamox/oxygen prep.
+          </p>
+        </div>
+
+        <!-- Card 3: Bangkok Finale -->
+        <div class="snap-center shrink-0 w-[85%] sm:w-[70%] md:w-auto bg-emerald-50 border border-emerald-200/90 rounded-2xl p-3.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-extrabold text-emerald-950 text-xs flex items-center gap-1.5">☀️ Bangkok Finale (Days 16–17)</span>
+            <span class="text-[10px] font-bold bg-emerald-200/80 text-emerald-900 px-2 py-0.5 rounded-full">30°C+ Heat</span>
+          </div>
+          <p class="text-xs text-emerald-900/90 leading-relaxed">
+            Instant jump from Yunnan winter to <strong>30°C+ tropical heat</strong>. Pack a top-access cube with summer clothes plus <strong>temple attire</strong> (shoulders &amp; knees covered) for Sunday morning at Wat Pho &amp; Grand Palace.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search & Accordion Expand/Collapse Bar -->
+    <section class="flex items-center gap-2">
+      <div class="relative flex-1">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input
+          type="search"
+          id="search-input"
+          oninput="handleSearch(this.value)"
+          placeholder="Search items, train numbers, dates..."
+          class="w-full bg-white border border-slate-200/90 rounded-2xl pl-9 pr-9 py-2.5 text-slate-800 placeholder-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+        <button
+          id="clear-search-btn"
+          onclick="clearSearch()"
+          aria-label="Clear search"
+          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 rounded-full"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <button
+        onclick="toggleAllAccordions()"
+        id="expand-toggle-btn"
+        class="shrink-0 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 font-semibold text-xs px-3.5 py-3 rounded-2xl border border-slate-200/90 shadow-sm transition"
+      >
+        Collapse All
+      </button>
+    </section>
+
+    <!-- Active Filter Indicator Pill (when filtered) -->
+    <div id="active-filter-banner" class="hidden items-center justify-between bg-indigo-50 border border-indigo-200 text-indigo-900 px-3.5 py-2 rounded-xl text-xs font-semibold">
+      <span id="active-filter-text">Showing filtered items</span>
+      <button onclick="setFilter('all')" class="text-indigo-600 underline font-bold ml-2">Show All</button>
+    </div>
+
+    <!-- Collapsible Categories Container -->
+    <div id="checklist-container" class="space-y-3"></div>
+
+  </main>
+
+  <!-- Sticky Thumb-Zone Bottom Tab Bar -->
+  <nav aria-label="Checklist Filter Navigation" class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] pb-safe">
+    <div class="max-w-3xl mx-auto px-2 pt-1.5 pb-1.5 grid grid-cols-5 gap-1 items-center">
+      <!-- Tab 1: All -->
+      <button onclick="setFilter('all')" data-filter="all" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-indigo-600 bg-indigo-50/80 font-bold">
+        <div class="relative">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          <span id="badge-all" class="absolute -top-1.5 -right-3.5 text-[10px] font-extrabold bg-slate-800 text-white px-1.5 py-0.2 rounded-full">0</span>
+        </div>
+        <span class="text-[11px] mt-0.5">All</span>
+      </button>
+
+      <!-- Tab 2: Tickets -->
+      <button onclick="setFilter('tickets')" data-filter="tickets" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-slate-500 hover:text-slate-800 font-medium">
+        <div class="relative">
+          <span class="text-base leading-none">🎟️</span>
+          <span id="badge-tickets" class="absolute -top-1.5 -right-3.5 text-[10px] font-extrabold bg-amber-500 text-white px-1.5 py-0.2 rounded-full">0</span>
+        </div>
+        <span class="text-[11px] mt-0.5">Tickets</span>
+      </button>
+
+      <!-- Tab 3: To Pack (Remaining) -->
+      <button onclick="setFilter('remaining')" data-filter="remaining" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-slate-500 hover:text-slate-800 font-medium">
+        <div class="relative">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span id="badge-remaining" class="absolute -top-1.5 -right-3.5 text-[10px] font-extrabold bg-rose-500 text-white px-1.5 py-0.2 rounded-full">0</span>
+        </div>
+        <span class="text-[11px] mt-0.5">To Do</span>
+      </button>
+
+      <!-- Tab 4: Done -->
+      <button onclick="setFilter('packed')" data-filter="packed" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-slate-500 hover:text-slate-800 font-medium">
+        <div class="relative">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span id="badge-packed" class="absolute -top-1.5 -right-3.5 text-[10px] font-extrabold bg-emerald-600 text-white px-1.5 py-0.2 rounded-full">0</span>
+        </div>
+        <span class="text-[11px] mt-0.5">Done</span>
+      </button>
+
+      <!-- Tab 5: + Add Custom Item Modal Trigger -->
+      <button onclick="openModal('add-modal')" class="flex flex-col items-center justify-center py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold shadow-sm transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        <span class="text-[11px] mt-0.5">Add Item</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal 1: Add Custom Item Bottom Sheet -->
+  <div id="add-modal" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-slate-200 animate-slide-up">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Add Custom Item or Ticket</h3>
+          <p class="text-xs text-slate-500">Saved automatically to your device</p>
+        </div>
+        <button onclick="closeModal('add-modal')" class="p-2 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="add-item-form" onsubmit="addCustomItem(event)" class="space-y-3.5 mt-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Category</label>
+          <select id="custom-item-category" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 bg-slate-50 text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Item / Ticket Name *</label>
+          <input type="text" id="custom-item-text" placeholder="e.g., Portable bidet,Insta360, Hotpot reservation..." required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Date / Tag Badge (Optional)</label>
+            <input type="text" id="custom-item-badge" placeholder="e.g., 📅 Buy: 15 Dec or Day 12" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Details / Notes</label>
+            <input type="text" id="custom-item-note" placeholder="e.g., Pack in carry-on backpack" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+        </div>
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" onclick="closeModal('add-modal')" class="w-1/3 py-3 rounded-xl font-bold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200">Cancel</button>
+          <button type="submit" class="w-2/3 py-3 rounded-xl font-bold text-sm bg-indigo-600 text-white hover:bg-indigo-700 shadow-md">Save to Checklist</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: 17-Day Route & Fixed Transport Quick Reference -->
+  <div id="itinerary-modal" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-2xl max-h-[85vh] flex flex-col rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-amber-300">25 Dec 2026 – 10 Jan 2027</span>
+          <h3 class="text-base font-extrabold">17-Day Route, Flights & High-Speed Trains</h3>
+        </div>
+        <button onclick="closeModal('itinerary-modal')" class="p-2 rounded-full bg-slate-800 text-slate-300 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-2.5 text-xs divide-y divide-slate-100">
+        <div class="pt-1 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D01 • 25 Dec</span><span class="flex-1 text-slate-700">Jakarta → Shenzhen → Shanghai (Bund &amp; Nanjing Rd)</span><span class="font-mono text-[11px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded shrink-0">ZH162 + ZH9505/09</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D02 • 26 Dec</span><span class="flex-1 text-slate-700">Shanghai Disneyland Full Day (08:30–21:00)</span><span class="font-mono text-[11px] bg-rose-50 text-rose-700 px-2 py-0.5 rounded shrink-0">Metro Line 11</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D03 • 27 Dec</span><span class="flex-1 text-slate-700">Shanghai City: Yu Garden, French Concession, Shanghai Tower 118F</span><span class="font-mono text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded shrink-0">City Walk</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D04 • 28 Dec</span><span class="flex-1 text-slate-700">Shanghai → Chongqing (Liziba Monorail, Ciqikou, Hongyadong)</span><span class="font-mono text-[11px] bg-amber-50 text-amber-800 px-2 py-0.5 rounded shrink-0">9C8897 (07:50)</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D05 • 29 Dec</span><span class="flex-1 text-slate-700">Chongqing: Eling Park, Yangtze Cableway, Jiefangbei, Nanshan</span><span class="font-mono text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded shrink-0">3D Mountain City</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D06 • 30 Dec</span><span class="flex-1 text-slate-700">Chongqing → Chengdu (Kuanzhai Alley, Wuhou, Jinli, IFS Panda)</span><span class="font-mono text-[11px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded shrink-0">D5109 (10:57)</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D07 • 31 Dec</span><span class="flex-1 text-slate-700">Chengdu Panda Base (AM), People's Park &amp; NYE Countdown</span><span class="font-mono text-[11px] bg-rose-50 text-rose-700 px-2 py-0.5 rounded shrink-0">New Year's Eve</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D08 • 01 Jan</span><span class="flex-1 text-slate-700">Leshan Giant Buddha OR Sanxingdui Excursion + Sichuan Opera</span><span class="font-mono text-[11px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded shrink-0">Day-Trip Rail</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D09 • 02 Jan</span><span class="flex-1 text-slate-700">Chengdu → Kunming (Green Lake Seagulls &amp; Nanping St)</span><span class="font-mono text-[11px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded shrink-0">D235 (09:08–16:41)</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D10 • 03 Jan</span><span class="flex-1 text-slate-700">Kunming → Dali (Three Pagodas, Erhai Lake &amp; Dali Old Town)</span><span class="font-mono text-[11px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded shrink-0">D275 (07:13–09:08)</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D11 • 04 Jan</span><span class="flex-1 text-slate-700">Dali → Lijiang (Dayan Old Town, Mufu Palace, Black Dragon Pool)</span><span class="font-mono text-[11px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded shrink-0">C373 (09:13–11:29)</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D12 • 05 Jan</span><span class="flex-1 text-slate-700">Jade Dragon Snow Mountain (4,506m), Blue Moon Valley, Impression Show</span><span class="font-mono text-[11px] bg-sky-100 text-sky-800 px-2 py-0.5 rounded shrink-0">Max Alt: 4,506m</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D13 • 06 Jan</span><span class="flex-1 text-slate-700">Shuhe Old Town → Shangri-La (Dukezong &amp; Giant Prayer Wheel)</span><span class="font-mono text-[11px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded shrink-0">C119 (13:02–14:25)</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D14 • 07 Jan</span><span class="flex-1 text-slate-700">Shangri-La: Songzanlin Monastery, Pudacuo Park &amp; Napa Lake</span><span class="font-mono text-[11px] bg-sky-100 text-sky-800 px-2 py-0.5 rounded shrink-0">Alt: ~3,200m</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D15 • 08 Jan</span><span class="flex-1 text-slate-700">Shangri-La → Kunming (Kunming Old Street &amp; Mushroom Hotpot)</span><span class="font-mono text-[11px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded shrink-0">C640 (10:05–16:03)</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D16 • 09 Jan</span><span class="flex-1 text-slate-700">Kunming → Bangkok (Asiatique / ICONSIAM Chao Phraya Dinner)</span><span class="font-mono text-[11px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded shrink-0">TG613 (15:20–16:35)</span></div>
+        <div class="pt-2 flex justify-between gap-2"><span class="font-bold text-slate-900 w-28 shrink-0">D17 • 10 Jan</span><span class="flex-1 text-slate-700">Bangkok (Wat Pho &amp; Grand Palace AM) → Jakarta</span><span class="font-mono text-[11px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded shrink-0">TG435 (14:25–17:55)</span></div>
+      </div>
+      <div class="p-3.5 bg-slate-50 border-t border-slate-200 text-right shrink-0">
+        <button onclick="closeModal('itinerary-modal')" class="px-5 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl">Close Route</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Custom Reset Confirmation Modal (Replaces native confirm()) -->
+  <div id="reset-modal" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-slate-200 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3 text-xl">⚠️</div>
+      <h3 class="text-base font-extrabold text-slate-900">Reset All Checklist Progress?</h3>
+      <p class="text-xs text-slate-500 mt-1 leading-relaxed">This will uncheck all items and restore the default 2027 China + Bangkok packing and ticket list.</p>
+      <div class="flex gap-2.5 mt-5">
+        <button onclick="closeModal('reset-modal')" class="flex-1 py-2.5 rounded-xl font-bold text-xs bg-slate-100 text-slate-700 hover:bg-slate-200">Cancel</button>
+        <button onclick="confirmResetAll()" class="flex-1 py-2.5 rounded-xl font-bold text-xs bg-rose-600 text-white hover:bg-rose-700 shadow-sm">Yes, Reset All</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultData = [
+      {
+        id: "tickets",
+        icon: "🎟️",
+        title: "1. Ticket Purchase Timeline",
+        subtitle: "Chronological release dates for flights, 6 trains (15d rule) & real-name attractions",
+        collapsed: false,
+        items: [
+          { id: "tk1", badge: "🔥 OPEN NOW", badgeColor: "bg-rose-100 text-rose-800 border-rose-300", text: "All 4 Flight Legs: ZH162/ZH9505 (25 Dec), 9C8897 (28 Dec), TG613 (9 Jan), TG435 (10 Jan)", note: "Verify 20–23kg checked baggage is attached to all 6 passengers (Adam, Billy, Bryan, Youri, Alvin, Ron)", checked: false },
+          { id: "tk2", badge: "🔥 OPEN NOW (Waitlist)", badgeColor: "bg-amber-100 text-amber-900 border-amber-300", text: "Pre-Reserve All 6 China High-Speed Trains on Trip.com (or buy on 15-day 12306 drops below)", note: "Trip.com accepts reservations 60 days ahead & auto-issues when 12306 opens 15 days out", checked: false },
+          { id: "tk3", badge: "📅 Buy: 27 Nov 2026", badgeColor: "bg-indigo-100 text-indigo-800 border-indigo-300", text: "Day 2 (26 Dec): Shanghai Disneyland Tickets + Early-Bird / Premier Access", note: "Official 30-day booking window opens Fri, 27 Nov 2026 on Shanghai Disney Resort App", checked: false },
+          { id: "tk4", badge: "📅 Buy: 27 Nov – 20 Dec", badgeColor: "bg-indigo-100 text-indigo-800 border-indigo-300", text: "Day 3 (27 Dec): Shanghai Tower 118F Observation Deck & Yu Garden Tickets", note: "Opens 7–30 days ahead; book sunset slot (17:00–19:00) online to skip holiday queues", checked: false },
+          { id: "tk5", badge: "📅 Buy: 6 – 20 Dec 2026", badgeColor: "bg-sky-100 text-sky-800 border-sky-300", text: "Day 12 (5 Jan): Jade Dragon Snow Mountain All-Inclusive Package (if via agency/Trip.com)", note: "Packages (Glacier Cableway + Impression Lijiang + Oxygen + Jacket) can be reserved 15–30d ahead", checked: false },
+          { id: "tk6", badge: "🚄 Buy: 16 Dec 2026", badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300", text: "Day 6 (30 Dec): Train D5109 Chongqingbei → Chengdudong (10:57–13:24)", note: "Official 12306 15-day release date (Wed, 16 Dec 2026)", checked: false },
+          { id: "tk7", badge: "🚄 Buy: 18 Dec 2026", badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300", text: "Day 8 (1 Jan): Day-Trip High-Speed Train Chengdu ↔ Leshan OR Guanghan North (Sanxingdui)", note: "Official 12306 15-day release; New Year's Day holiday trains sell out fast!", checked: false },
+          { id: "tk8", badge: "🚄 Buy: 19 Dec 2026", badgeColor: "bg-rose-100 text-rose-800 border-rose-300", text: "Day 9 (2 Jan): Train D235 Chengdunan → Kunming (09:08–16:41)", note: "HIGH PRIORITY 15-day release: Long 7.5h holiday train; book immediately on Sat, 19 Dec morning", checked: false },
+          { id: "tk9", badge: "🚄 Buy: 20 Dec 2026", badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300", text: "Day 10 (3 Jan): Train D275 Kunming → Dali (07:13–09:08)", note: "Official 12306 15-day release date (Sun, 20 Dec 2026)", checked: false },
+          { id: "tk10", badge: "🚄 Buy: 21 Dec 2026", badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300", text: "Day 11 (4 Jan): Train C373 Dali → Lijiang (09:13–11:29)", note: "Official 12306 15-day release date (Mon, 21 Dec 2026)", checked: false },
+          { id: "tk11", badge: "📅 Buy: 22 Dec 2026", badgeColor: "bg-purple-100 text-purple-800 border-purple-300", text: "Day 5 (29 Dec): Chongqing Yangtze River Cableway & Sichuan Opera Show (Day 8)", note: "Cableway opens 7 days ahead on official WeChat; Shufeng Yayun Opera opens 7–30d ahead", checked: false },
+          { id: "tk12", badge: "🚄 Buy: 23 Dec 2026", badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300", text: "Day 13 (6 Jan): Train C119 Lijiang → Xianggelila / Shangri-La (13:02–14:25)", note: "Official 12306 15-day release date (Wed, 23 Dec 2026)", checked: false },
+          { id: "tk13", badge: "🐼 Buy: 24 Dec 2026", badgeColor: "bg-rose-100 text-rose-800 border-rose-300", text: "Day 7 (31 Dec): Chengdu Giant Panda Breeding Base (Morning Entry Slot)", note: "Opens 7 days ahead on official WeChat/site; book 07:30–12:00 slot (NYE daily visitor cap)", checked: false },
+          { id: "tk14", badge: "🚄 Buy: 25 Dec 2026", badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-300", text: "Day 15 (8 Jan): Train C640 Shangri-La → Kunming (10:05–16:03)", note: "Official 12306 15-day release (Drops on Day 1 of your trip while transiting to Shanghai!)", checked: false },
+          { id: "tk15", badge: "⏰ Buy: 27 Dec @ 20:00", badgeColor: "bg-rose-100 text-rose-800 border-rose-300", text: "Day 8 (1 Jan): Sanxingdui Museum OR Leshan Giant Buddha Tickets", note: "Sanxingdui releases 5 days ahead at 20:00 CST sharp; Leshan opens 7–15 days ahead", checked: false },
+          { id: "tk16", badge: "⏰ Buy: 29 Dec @ 20:00", badgeColor: "bg-rose-100 text-rose-800 border-rose-300", text: "Day 12 (5 Jan): Jade Dragon Snow Mountain Glacier Park Cableway (4,506m)", note: "Official WeChat Mini-Program ('丽江旅游集团') releases cableway slots 7 days ahead at 20:00 CST sharp!", checked: false },
+          { id: "tk17", badge: "📅 Buy: 31 Dec 2026", badgeColor: "bg-purple-100 text-purple-800 border-purple-300", text: "Day 14 (7 Jan): Shangri-La Pudacuo National Park & Songzanlin Monastery", note: "Book 7 days ahead online or arrange via licensed Shangri-La local driver/hotel", checked: false },
+          { id: "tk18", badge: "📅 Walk-Up / 11 Dec", badgeColor: "bg-slate-200 text-slate-800 border-slate-300", text: "Day 17 (10 Jan): Bangkok Wat Pho & Grand Palace Morning Visit", note: "Wat Pho is walk-up entry (09:00 AM); Grand Palace opens 30d ahead online or at the gate", checked: false }
+        ]
+      },
+      {
+        id: "docs",
+        icon: "🛂",
+        title: "2. Documents, Apps & Money",
+        subtitle: "Required for China real-name reservations, transit & Thailand entry",
+        collapsed: false,
+        items: [
+          { id: "d1", text: "Passport (min. 6 months validity) + physical & digital copies", note: "Scanned at every China high-speed train gate & attraction entrance", checked: false },
+          { id: "d2", text: "China Visa (if applicable) & Travel Insurance policy printout", note: "Keep digital PDF accessible offline on phone", checked: false },
+          { id: "d3", text: "12306 App & Trip.com App installed with all 6 passports verified", note: "12306 identity verification takes 3–5 business days—complete by early December", checked: false },
+          { id: "d4", text: "Alipay & WeChat Pay installed, ID-verified & linked to international cards", note: "Essential for 99% of China payments, Didi rides & attraction mini-programs", checked: false },
+          { id: "d5", text: "China + Thailand eSIM or roaming data package + backup VPN", note: "Activate before Day 1 Shenzhen transit (ZH162 lands 08:05 AM)", checked: false },
+          { id: "d6", text: "Offline Maps & Translation App (Amap/Apple Maps, MetroMan, Pleco/Translate)", note: "Save all 9 hotel names & addresses in Chinese characters", checked: false },
+          { id: "d7", text: "Shanghai Disneyland App installed & linked with real-name tickets", note: "Needed on Day 2 (26 Dec) for TRON Standby Pass & show schedules", checked: false },
+          { id: "d8", text: "Small stash of RMB (Yuan) & Thai Baht (THB) cash + physical Visa/Mastercard", note: "Useful for small Yunnan vendors & Bangkok street food/taxis", checked: false }
+        ]
+      },
+      {
+        id: "cold",
+        icon: "🧥",
+        title: "3. Winter & High-Altitude Layering",
+        subtitle: "SHA/CKG/CTU (5–12°C) & Lijiang/Shangri-La (-5°C to 10°C, up to 4,506m)",
+        collapsed: false,
+        items: [
+          { id: "c1", text: "Heavy packable down puffer jacket or windproof winter parka", note: "Essential for Jade Dragon (4,506m) & Shangri-La (~3,200m)", checked: false },
+          { id: "c2", text: "Mid-layer fleece jacket, wool sweater, or insulated zip-up (2–3x)", note: "Layering for Shanghai Bund night walk & Chengdu mornings", checked: false },
+          { id: "c3", text: "Thermal base layer tops & bottoms (3–4 sets, Merino wool or Heattech)", note: "Critical for Day 2 Disney fireworks, Day 12 Glacier Park & Day 14 Pudacuo", checked: false },
+          { id: "c4", text: "Warm trousers / fleece-lined windproof pants / jeans (3–4x)", note: "Windproof outer layer recommended for Napa Lake & Snow Mountain", checked: false },
+          { id: "c5", text: "Warm beanie / knit hat (covering ears) & neck gaiter / scarf", note: "Protects against freezing alpine winds at 4,506m", checked: false },
+          { id: "c6", text: "Touchscreen-compatible thermal gloves", note: "Keep hands warm while taking photos on mountains & night walks", checked: false },
+          { id: "c7", text: "Thick thermal wool socks (5–6 pairs) + regular walking socks", note: "Keep feet warm on snowy Pudacuo boardwalks & full-day Disney walk", checked: false }
+        ]
+      },
+      {
+        id: "warm",
+        icon: "👕",
+        title: "4. Bangkok Tropical & Temple Attire",
+        subtitle: "Days 16–17 in Bangkok (30°C+) & apartment laundry essentials",
+        collapsed: false,
+        items: [
+          { id: "w1", text: "Breathable t-shirts / lightweight tops (4–5x)", note: "Layer under sweaters in Kunming/Dali or wear solo in Bangkok", checked: false },
+          { id: "w2", text: "Lightweight long pants/skirt (knees covered) + shoulder-covering top", note: "Mandatory dress code for Day 17 Grand Palace & Wat Pho morning visit", checked: false },
+          { id: "w3", text: "Shorts / breathable summer outfit for Bangkok riverfront evening", note: "Day 16 Asiatique / ICONSIAM dinner cruise atmosphere", checked: false },
+          { id: "w4", text: "Sleepwear, underwear (8–10x) & laundry detergent sheets", note: "Serviced apartments in SHA, CKG & CTU allow mid-trip laundry", checked: false }
+        ]
+      },
+      {
+        id: "footwear",
+        icon: "👟",
+        title: "5. Footwear (Hills, Snow & Cobblestones)",
+        subtitle: "20,000+ steps at Disney, Chongqing 3D steps & Yunnan cobblestones",
+        collapsed: false,
+        items: [
+          { id: "f1", text: "Broken-in, cushioned walking sneakers with high-grip soles", note: "For Chongqing Shancheng steps & slippery Lijiang/Dali cobblestones", checked: false },
+          { id: "f2", text: "Weather-resistant / warm ankle boots or trail shoes", note: "For Day 12 Jade Dragon Snow Mountain & Day 14 Pudacuo National Park", checked: false },
+          { id: "f3", text: "Lightweight slip-on sandals or breathable casual shoes", note: "Easy slip-off for Bangkok temples & hotel room comfort", checked: false }
+        ]
+      },
+      {
+        id: "health",
+        icon: "💊",
+        title: "6. High-Altitude, Health & Toiletries",
+        subtitle: "Altitude prep (3,200–4,506m), spicy Sichuan food relief & train hygiene",
+        collapsed: false,
+        items: [
+          { id: "h1", text: "Altitude sickness medication (Diamox/Acetazolamide) & Ibuprofen", note: "Consult doctor; start before ascending Lijiang (4,506m) & Shangri-La (3,200m)", checked: false },
+          { id: "h2", text: "Digestive & stomach relief kit (Antacids, Imodium, Charcoal, ORS salts)", note: "Essential for Chongqing Mala hotpot, Sichuan spice & night markets", checked: false },
+          { id: "h3", text: "High-SPF sunscreen, UV lip balm & rich face/hand moisturizer", note: "Strong high-altitude UV glare & dry winter mountain air in Yunnan", checked: false },
+          { id: "h4", text: "UV400 Polarized Sunglasses", note: "Crucial for snow glare on Jade Dragon Glacier Park & Erhai Lake", checked: false },
+          { id: "h5", text: "Pocket tissues, wet wipes & hand sanitizer (multiple travel packs)", note: "Many public & train restrooms in China do not provide toilet paper", checked: false },
+          { id: "h6", text: "Personal prescriptions, cold/flu meds, lozenges & blister plasters", note: "Blister care for 20k+ daily step counts", checked: false },
+          { id: "h7", text: "Travel toiletries (toothbrush, paste, deo; aerosols strictly <=150ml)", note: "China High-Speed Rail security confiscates aerosols >150ml", checked: false }
+        ]
+      },
+      {
+        id: "tech",
+        icon: "🔋",
+        title: "7. Tech, Rail Comfort & Luggage Gear",
+        subtitle: "Overnight CGK-SZX flight, 7.5h D235 train & strict 20kg Spring Airlines limit",
+        collapsed: false,
+        items: [
+          { id: "t1", text: "Power Bank (Strictly <= 100Wh / 27,000mAh with visible factory label)", note: "Sub-zero cold drains phone batteries fast; inspected at airports & rail", checked: false },
+          { id: "t2", text: "Universal Travel Adapter + multi-port USB-C GaN fast charger & cables", note: "China uses Type A/C/I; Thailand uses Type A/B/C/O", checked: false },
+          { id: "t3", text: "Camera, extra batteries, memory cards & microfiber lens cloth", note: "Keep spare batteries in a warm inner pocket on Day 12 & 14", checked: false },
+          { id: "t4", text: "20L–25L Soft Cabin Backpack (<= 20×30×40cm)", note: "Complies with Spring Airlines (SHA–CKG) cabin limit & serves as daily pack", checked: false },
+          { id: "t5", text: "Neck pillow, eye mask & noise-canceling earbuds/headphones", note: "For Day 1 red-eye flight (01:55 CGK–SZX) & 7.5h Chengdu–Kunming train", checked: false },
+          { id: "t6", text: "Collapsible insulated water bottle / light thermos", note: "Free hot drinking water dispensers are on every China train & station", checked: false },
+          { id: "t7", text: "Disposable pocket hand warmers (4–6 packs)", note: "Great for Disneyland night fireworks & sub-zero Shangri-La mornings", checked: false },
+          { id: "t8", text: "Digital luggage scale & compression packing cubes (for 24\"–26\" suitcase)", note: "Keep checked bag <= 20kg for Spring Airlines & easy train rack lifting", checked: false }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = "trip_2027_china_bkk_mobile_v3";
+    let checklistData = [];
+    let currentFilter = "all";
+    let searchQuery = "";
+    let toastTimeout = null;
+
+    function showToast(message) {
+      const container = document.getElementById("toast-container");
+      const textEl = document.getElementById("toast-message");
+      textEl.textContent = message;
+      container.classList.remove("opacity-0", "-translate-y-3");
+      container.classList.add("opacity-100", "translate-y-0");
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        container.classList.remove("opacity-100", "translate-y-0");
+        container.classList.add("opacity-0", "-translate-y-3");
+      }, 2400);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add("hidden");
+    }
+
+    function loadData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          checklistData = JSON.parse(saved);
+        } catch (e) {
+          checklistData = JSON.parse(JSON.stringify(defaultData));
+        }
+      } else {
+        checklistData = JSON.parse(JSON.stringify(defaultData));
+      }
+
+      // Sync with URL ?checked=d1,tk1,... if shared link opened
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("checked")) {
+        const checkedIds = new Set(params.get("checked").split(",").filter(Boolean));
+        checklistData.forEach(cat => {
+          cat.items.forEach(item => {
+            item.checked = checkedIds.has(item.id);
+          });
+        });
+        saveData();
+        showToast("Loaded shared checklist state!");
+      }
+
+      populateCategoryDropdown();
+      render();
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(checklistData));
+      updateProgressAndBadges();
+    }
+
+    function populateCategoryDropdown() {
+      const select = document.getElementById("custom-item-category");
+      select.innerHTML = checklistData.map(cat =>
+        `<option value="${cat.id}">${cat.icon} ${cat.title.replace(/^\d+\.\s*/, '')}</option>`
+      ).join("");
+    }
+
+    function toggleItem(catId, itemId) {
+      const cat = checklistData.find(c => c.id === catId);
+      if (!cat) return;
+      const item = cat.items.find(i => i.id === itemId);
+      if (item) {
+        item.checked = !item.checked;
+        saveData();
+        render();
+      }
+    }
+
+    function toggleCategoryCollapse(catId) {
+      const cat = checklistData.find(c => c.id === catId);
+      if (!cat) return;
+      cat.collapsed = !cat.collapsed;
+      saveData();
+      render();
+    }
+
+    function toggleAllAccordions() {
+      const anyExpanded = checklistData.some(c => !c.collapsed);
+      checklistData.forEach(c => c.collapsed = anyExpanded);
+      saveData();
+      render();
+    }
+
+    function toggleCategoryAll(event, catId, checkState) {
+      event.stopPropagation();
+      const cat = checklistData.find(c => c.id === catId);
+      if (!cat) return;
+      cat.items.forEach(i => i.checked = checkState);
+      saveData();
+      render();
+      showToast(checkState ? `Checked all in ${cat.title.replace(/^\d+\.\s*/, '')}` : `Unchecked ${cat.title.replace(/^\d+\.\s*/, '')}`);
+    }
+
+    function deleteItem(event, catId, itemId) {
+      event.preventDefault();
+      event.stopPropagation();
+      const cat = checklistData.find(c => c.id === catId);
+      if (!cat) return;
+      cat.items = cat.items.filter(i => i.id !== itemId);
+      saveData();
+      render();
+      showToast("Custom item removed");
+    }
+
+    function addCustomItem(event) {
+      event.preventDefault();
+      const textInput = document.getElementById("custom-item-text");
+      const catSelect = document.getElementById("custom-item-category");
+      const badgeInput = document.getElementById("custom-item-badge");
+      const noteInput = document.getElementById("custom-item-note");
+
+      const text = textInput.value.trim();
+      const catId = catSelect.value;
+      const badge = badgeInput.value.trim();
+      const note = noteInput.value.trim() || "Custom added item";
+
+      if (!text) return;
+
+      const cat = checklistData.find(c => c.id === catId);
+      if (cat) {
+        cat.collapsed = false;
+        cat.items.unshift({
+          id: "custom_" + Date.now(),
+          badge: badge || "✨ Custom",
+          badgeColor: "bg-indigo-100 text-indigo-800 border-indigo-300",
+          text,
+          note,
+          checked: false,
+          custom: true
+        });
+        textInput.value = "";
+        badgeInput.value = "";
+        noteInput.value = "";
+        closeModal("add-modal");
+        saveData();
+        render();
+        showToast("Added to checklist!");
+      }
+    }
+
+    function handleSearch(val) {
+      searchQuery = val.trim().toLowerCase();
+      const clearBtn = document.getElementById("clear-search-btn");
+      if (searchQuery.length > 0) {
+        clearBtn.classList.remove("hidden");
+      } else {
+        clearBtn.classList.add("hidden");
+      }
+      render();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById("search-input");
+      input.value = "";
+      handleSearch("");
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll(".nav-tab-btn").forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.className = "nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-indigo-600 bg-indigo-50/90 font-bold";
+        } else {
+          btn.className = "nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-slate-500 hover:text-slate-800 font-medium";
+        }
+      });
+
+      const banner = document.getElementById("active-filter-banner");
+      const bannerText = document.getElementById("active-filter-text");
+      if (filter === "all") {
+        banner.classList.add("hidden");
+        banner.classList.remove("flex");
+      } else {
+        banner.classList.remove("hidden");
+        banner.classList.add("flex");
+        const labels = {
+          tickets: "🎟️ Showing Ticket Purchase Timeline Only",
+          remaining: "⏳ Showing Remaining Unchecked Items Only",
+          packed: "✅ Showing Completed / Packed Items Only"
+        };
+        bannerText.textContent = labels[filter] || "Filtered view";
+      }
+
+      render();
+    }
+
+    function confirmResetAll() {
+      localStorage.removeItem(STORAGE_KEY);
+      window.history.replaceState({}, document.title, window.location.pathname);
+      checklistData = JSON.parse(JSON.stringify(defaultData));
+      closeModal("reset-modal");
+      render();
+      showToast("Checklist reset to default");
+    }
+
+    function copyTextFallback(text) {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-9999px";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Shareable link copied to clipboard!");
+      } catch (err) {
+        showToast("Could not copy link");
+      }
+      document.body.removeChild(textArea);
+    }
+
+    function shareProgress() {
+      const checkedIds = [];
+      let total = 0;
+      checklistData.forEach(cat => {
+        cat.items.forEach(item => {
+          total++;
+          if (item.checked) checkedIds.push(item.id);
+        });
+      });
+
+      const url = new URL(window.location.href);
+      if (checkedIds.length > 0) {
+        url.searchParams.set("checked", checkedIds.join(","));
+      } else {
+        url.searchParams.delete("checked");
+      }
+      const shareUrl = url.toString();
+      const pct = total === 0 ? 0 : Math.round((checkedIds.length / total) * 100);
+
+      if (navigator.share) {
+        navigator.share({
+          title: "2027 China + Bangkok Packing & Ticket Checklist",
+          text: `I'm ${pct}% ready (${checkedIds.length}/${total}) for our Christmas & New Year 2027 China + Bangkok Trip!`,
+          url: shareUrl
+        }).catch(() => {
+          copyTextFallback(shareUrl);
+        });
+      } else {
+        copyTextFallback(shareUrl);
+      }
+    }
+
+    function updateProgressAndBadges() {
+      let total = 0;
+      let packed = 0;
+      let ticketsRemaining = 0;
+
+      checklistData.forEach(cat => {
+        cat.items.forEach(item => {
+          total++;
+          if (item.checked) {
+            packed++;
+          } else if (cat.id === "tickets") {
+            ticketsRemaining++;
+          }
+        });
+      });
+
+      const remaining = total - packed;
+      const pct = total === 0 ? 0 : Math.round((packed / total) * 100);
+
+      document.getElementById("progress-percent").textContent = `${pct}%`;
+      document.getElementById("progress-count").textContent = `${packed}/${total} done`;
+      document.getElementById("progress-bar").style.width = `${pct}%`;
+
+      document.getElementById("badge-all").textContent = total;
+      document.getElementById("badge-tickets").textContent = ticketsRemaining;
+      document.getElementById("badge-remaining").textContent = remaining;
+      document.getElementById("badge-packed").textContent = packed;
+
+      const expandBtn = document.getElementById("expand-toggle-btn");
+      const anyExpanded = checklistData.some(c => !c.collapsed);
+      expandBtn.textContent = anyExpanded ? "Collapse All" : "Expand All";
+    }
+
+    function render() {
+      const container = document.getElementById("checklist-container");
+      container.innerHTML = "";
+
+      checklistData.forEach(cat => {
+        if (currentFilter === "tickets" && cat.id !== "tickets") return;
+
+        const filteredItems = cat.items.filter(item => {
+          if (currentFilter === "remaining" && item.checked) return false;
+          if (currentFilter === "packed" && !item.checked) return false;
+          if (searchQuery) {
+            const hay = `${item.text} ${item.note} ${item.badge || ""}`.toLowerCase();
+            return hay.includes(searchQuery);
+          }
+          return true;
+        });
+
+        // Hide empty categories when searching or filtering
+        if (filteredItems.length === 0 && (searchQuery || currentFilter !== "all")) return;
+
+        const totalCat = cat.items.length;
+        const packedCat = cat.items.filter(i => i.checked).length;
+        const catPct = totalCat === 0 ? 0 : Math.round((packedCat / totalCat) * 100);
+        const isCollapsed = cat.collapsed && !searchQuery;
+
+        const section = document.createElement("section");
+        section.className = "bg-white rounded-2xl shadow-xs border border-slate-200/90 overflow-hidden transition";
+
+        section.innerHTML = `
+          <!-- Tappable Accordion Header -->
+          <div
+            onclick="toggleCategoryCollapse('${cat.id}')"
+            class="${cat.id === 'tickets' ? 'bg-amber-50/70' : 'bg-slate-50/90'} px-3.5 py-3 cursor-pointer active:bg-slate-100 transition flex items-center justify-between gap-2"
+          >
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="text-lg shrink-0">${cat.icon || '📦'}</span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <h2 class="font-extrabold text-slate-900 text-sm sm:text-base truncate">${cat.title}</h2>
+                </div>
+                <p class="text-[11px] text-slate-500 truncate">${cat.subtitle}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${packedCat === totalCat && totalCat > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200/90 text-slate-700'}">
+                ${packedCat}/${totalCat}
+              </span>
+              <button
+                type="button"
+                onclick="toggleCategoryAll(event, '${cat.id}', ${packedCat < totalCat})"
+                class="text-[11px] font-bold px-2.5 py-1 rounded-lg border ${packedCat < totalCat ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'} active:scale-95 transition"
+              >
+                ${packedCat < totalCat ? 'Check All' : 'Reset'}
+              </button>
+              <svg class="w-4 h-4 text-slate-400 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : 'rotate-0'}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Mini Category Progress Strip -->
+          <div class="w-full bg-slate-100 h-1">
+            <div class="h-full transition-all duration-300 ${packedCat === totalCat && totalCat > 0 ? 'bg-emerald-500' : 'bg-indigo-500'}" style="width: ${catPct}%"></div>
+          </div>
+
+          <!-- Checklist Items List -->
+          <div class="${isCollapsed ? 'hidden' : 'divide-y divide-slate-100'}">
+            ${filteredItems.map(item => `
+              <label class="flex items-start gap-3.5 px-3.5 py-3.5 min-h-[56px] hover:bg-slate-50/70 active:bg-slate-100/80 transition cursor-pointer">
+                <input
+                  type="checkbox"
+                  ${item.checked ? 'checked' : ''}
+                  onchange="toggleItem('${cat.id}', '${item.id}')"
+                  class="touch-checkbox mt-0.5"
+                >
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${item.badge ? `<span class="inline-block text-[11px] font-extrabold px-2 py-0.5 rounded-md border ${item.badgeColor || 'bg-slate-100 text-slate-700 border-slate-300'} ${item.checked ? 'opacity-50' : ''}">${item.badge}</span>` : ''}
+                    <span class="text-sm font-semibold leading-snug ${item.checked ? 'item-checked-text' : 'text-slate-800'}">${item.text}</span>
+                  </div>
+                  <p class="text-xs leading-relaxed mt-1 ${item.checked ? 'text-slate-400' : 'text-slate-500'}">${item.note}</p>
+                </div>
+                ${item.custom ? `
+                  <button
+                    type="button"
+                    onclick="deleteItem(event, '${cat.id}', '${item.id}')"
+                    aria-label="Delete custom item"
+                    class="shrink-0 text-xs font-semibold text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 p-2 rounded-xl active:scale-95 transition"
+                  >
+                    ✕
+                  </button>
+                ` : ''}
+              </label>
+            `).join("")}
+          </div>
+        `;
+
+        container.appendChild(section);
+      });
+
+      if (container.children.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <div class="text-3xl mb-2">🔍</div>
+            <p class="text-sm font-bold text-slate-800">No matching items found</p>
+            <p class="text-xs text-slate-500 mt-1">Try clearing your search or switching the bottom filter tab.</p>
+            <button onclick="clearSearch(); setFilter('all');" class="mt-4 px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl">Reset Filters</button>
+          </div>
+        `;
+      }
+
+      updateProgressAndBadges();
+    }
+
+    window.onload = function () {
+      loadData();
+    };
+  </script>
+</body>
+</html>
